@@ -1,7 +1,11 @@
 # LernApp (Moodle/STACK-Nachbau) – Projektdoku
 
 **Neuer Chat? Zuerst diese Datei lesen, dann nur die Teile von Code und Skript, die der Auftrag braucht.**
-Artifact: https://claude.ai/artifact/ELK1MTcNEzP6qx5hJDho5L · Titel „LernApp“ (bis 09.12.2026 „GET 1 Übungen“) · Besitzer: Marius (HTW Berlin, GEIT)
+
+- **App (öffentlich, GitHub Pages):** https://timmarius123.github.io/lernApp/ · Repository `timmarius123/lernApp`
+- **Daten (privat):** Repository `timmarius123/lernApp-daten` – `progress.json`, `overrides.json`, `reports/`
+- Seit 14.12.2026 hier. Vorher claude.ai-Artifact „LernApp“ (https://claude.ai/artifact/ELK1MTcNEzP6qx5hJDho5L) – **eingefroren, nicht mehr ändern**; Umzug wegen Chrome-Darstellungsfehler der eingebetteten Seite (Anzeige fror nach Check/Tastatur ein, App lief weiter – per Diagnose belegt).
+- Zugriff für Claude: GitHub-Verbindung in claude.ai + Claude-GitHub-App auf beiden Repositories. Ablauf: beide Repos mit `add_repo` (push) anhängen, klonen, ändern, `tests/check.py`, committen, pushen → Pages ist nach ~1 Min live.
 
 ---
 
@@ -32,33 +36,35 @@ Die Rolle ergibt sich aus Marius' Auftrag – **kein Codewort nötig**.
 - Aktive Bearbeitungszeit: zählt nur, solange die Seite eines offenen Blocks sichtbar ist; nach 10 Min ohne Eingabe Pause, Hintergrund/Sperrbildschirm zählt nicht. Gespeichert bei jedem Check, beim Verlassen des Blocks und beim Abgeben (kein Dauer-Speichern). Anzeige in der Auswertung.
 - Reguläre Blöcke mit Frist 23:59 (ganzer Tag zählt), Nachholblöcke ohne Frist (kann Marius für einen Tag „scharf schalten“). Verpasste Fristen nur über Claude (`overrides/`). Fertige Blöcke ins Archiv.
 - Alle Lösungen per Python nachrechnen; vor jedem Veröffentlichen `tests/check.py` bestanden; Zeichnungen per Screenshot prüfen.
-- Veröffentlichen mit `publish_files`, `mode:"patch"`, nur geänderte Dateien. Dateien vorher aus dem Artifact lesen, nicht neu schreiben.
+- Veröffentlichen: im Repository `lernApp` committen und pushen (nur geänderte Dateien). Vorher aktuellen Stand klonen, nicht neu schreiben.
 
 ## A3. Dateien und Aufbau
 
 ```
 index.html                ← App/Engine für alle Kurse (Prüf-Logik, UI, Speicherung, Routing)
+lib/ghdb.js               ← Speicher: GitHub-API auf lernApp-daten (Token nur im Browser)
 courses/index.js          ← Kursliste COURSES + globales BLOCKS + addCourse()
 courses/get1/figures.js   ← GET-1-Schaltbilder (SV.*)
 courses/get1/blocks.js    ← GET-1-Aufgaben: addCourse('get1',[…],{goal})
-docs/README.md            ← diese Doku (nicht geladen)
-tests/check.py            ← Test: python3 tests/check.py <App-Ordner> [BlockIDs] (nicht geladen)
+manifest.json, sw.js, icon-*.png ← installierbare App, offline nutzbar (Netz zuerst, sonst Cache)
+docs/README.md            ← diese Doku · tests/check.py ← Test: python3 tests/check.py <App-Ordner> [BlockIDs]
 ```
 
-- Die App lädt beim Start `courses/index.js` und danach je Kurs `figures.js` und `blocks.js` (alle Kurse – nötig für die Übersicht; erst bei vielen Kursen auf „nur aktive Kurse“ umstellen, z. B. Feld `active:false`).
-- `blocks.js` ist in `{ … }` gekapselt, damit Hilfsnamen (z. B. `r`) nicht mit anderen Kursen kollidieren. Neue Schaltbilder nur per `SV.xyz=…` am Ende von `courses/get1/figures.js`. Ein anderer Kurs nutzt für seine Grafiken ein eigenes Objekt (z. B. `FIG_C`) oder `SV.<kurs>_xyz`.
-- Seiten: `#home` Übersicht (alle Kurse: fällig in 7 Tagen, öffnet bald, Kurskarten) · `#k-<kurs>` Kursseite (Fällig, Nachholen mit „scharf stellen“, Demnächst, Auswertung 7 Tage, Archiv) · `#q-<ID>` Block · `#r-<ID>` Auswertung. Menü ☰ links: Übersicht + Kurse. Pfeil im Block → Kursseite.
+- Die App lädt beim Start `courses/index.js` und danach je Kurs `figures.js` und `blocks.js`.
+- `blocks.js` ist in `{ … }` gekapselt. Neue Schaltbilder nur per `SV.xyz=…` am Ende von `courses/get1/figures.js`. Ein anderer Kurs nutzt ein eigenes Objekt (z. B. `FIG_C`).
+- Seiten: `#home` Übersicht · `#k-<kurs>` Kursseite · `#q-<ID>` Block · `#r-<ID>` Auswertung. Menü ☰: Übersicht, Kurse, „Sync & Sicherung“ (Token eingeben, Sicherung herunterladen/laden).
 
-## A4. Datenbank (Artifact-DB) und Speicher
+## A4. Speicher (privates Repository lernApp-daten)
 
-| Pfad | Inhalt |
+| Datei | Inhalt |
 |---|---|
-| `progress/<BlockID>` | Fortschritt eines Blocks – nie verändern oder löschen. Feld `act` = aktive Bearbeitungszeit in Sekunden |
-| `overrides/<BlockID>` | `{due}` – Fristverlängerung auf Marius' Wunsch |
-| `diag/<zeit>` | automatische Hänger-Diagnose: nur wenn nach einem Check die Seite > 0,8 s stand oder Speichern > 3 s dauerte (maxGap, longtasks, dbMs, Gerät). Zum Auswerten lesen, danach löschen nicht nötig |
-| `reports/<id>` | Meldungen aus der App; liest Claude bei „hab was gemeldet“; erledigt → `resolved:true` + `resolution` |
+| `progress.json` | `{BlockID: {subs, status, act, _t, …}}` – schreibt die App (gebündelt, 1,2 s; bei Konflikt gewinnt je Block das neuere `_t`). Nie Einträge löschen. |
+| `overrides.json` | `{BlockID: {due}}` – Fristverlängerung, **pflegt Claude** auf Marius' Wunsch (committen + pushen) |
+| `reports/<id>.json` | Meldungen aus der App; liest Claude bei „hab was gemeldet“; erledigt → `resolved:true`, `resolution` |
 
-localStorage-Schlüssel: `get1-progress-v1` (Spiegel von `progress`; bei einem Umbau weiter lesen).
+- Lokal zusätzlich `localStorage` `get1-progress-v1` (Spiegel, offline). Token: `lernapp-gh-token` (fine-grained, nur Contents R/W auf lernApp-daten).
+- Ohne Token/Netz: „Nur lokal ⚙“ bzw. „Offline – nur lokal“; beim nächsten Start mit Verbindung wird zusammengeführt.
+- Die Hänger-Diagnose (`diag`) schreibt in der GitHub-Version nichts mehr.
 
 ## A5. Block-IDs und Kurse
 
@@ -97,7 +103,7 @@ Später optional: gemeinsame Zeichen-Grundbausteine nach `lib/basis.js` auslager
 
 ## B1. Stand (aktualisieren nach jedem Paket)
 
-- Fertig: R01–R04 (Fristen 13.–20.12.2026), N01–N10 (Nachholen bis Folie 157, Ziel 30.12.).
+- Fertig: R01–R04 (Fristen 13.–20.12.2026; R01 verlängert bis 16.12.), N01–N10 (Nachholen bis Folie 157, Ziel 30.12.).
 - Ab Do 7.1.2027: 2 reguläre Blöcke/Woche, Fristen Do und So 23:59:
   R05 Verschaltung/Leistungsanpassung (213–224), R06 Überlagerung (225–231), R07 LGS/Gauß (232–243), R08 Zweigstrom (244–254), R09 Maschenstrom (255–264), R10 Knotenpotenzial (265–276), danach Felder (277 ff.), Elektrisches Feld (309), Magnetismus (353), Induktion (384).
-- Letzte Änderung: 09.12.2026 – Paket 2b (N07–N10), Doku, Testskript, aktive Bearbeitungszeit, „↓ N offen“ statt Previous, Zurück-Taste nach Neuladen, Umbau zur LernApp (Übersicht, Menü, Kursseite, Ordner pro Kurs).
+- Letzte Änderung: 09.12.2026 – Paket 2b (N07–N10), Doku, Umbau zur LernApp (Übersicht, Menü, Kursseite, Ordner pro Kurs). 14.12.2026: Umzug zu GitHub Pages + privatem Daten-Repo, installierbar/offline, Sync & Sicherung.
