@@ -1,6 +1,6 @@
 """Automatischer Test für die LernApp (alle Kurse).
 Aufruf:  python3 tests/check.py <App-Ordner> [BlockID ...]   (ohne IDs: alle gefüllten Blöcke)
-Prüft: Musterlösung -> "ok", jede Falle -> "no" mit genau ihrem Hinweis, MC falsch -> "no",
+Prüft (KaTeX lokal ist neuer als 0.16.9 der App – bekannte Unterschiede werden zusätzlich per Regel geprüft): Musterlösung -> "ok", jede Falle -> "no" mit genau ihrem Hinweis, MC falsch -> "no",
 expr-Beispiel != Lösung, KaTeX aller Texte/Labels/Lösungen, Schaltbilder liefern SVG, keine Seitenfehler.
 Benötigt: playwright (python) und KaTeX lokal unter /opt/npm-tools/node_modules/katex.
 Hinweis: math.js wird im Test nicht geladen (Fallback-Parser der Engine)."""
@@ -16,7 +16,7 @@ def route(r):
     if u.startswith('file://'): return r.continue_()
     return r.fulfill(body='',status=200)
 JS=r'''(ids)=>{const out=[];
- const tex=(s,w)=>{if(!s)return;(String(s).match(/\$[^$]+\$/g)||[]).forEach(g=>{try{katex.renderToString(g.slice(1,-1),{throwOnError:true})}catch(e){out.push('FEHLER KaTeX '+w+': '+g)}})};
+ const tex=(s,w)=>{if(!s)return;(String(s).match(/\$[^$]+\$/g)||[]).forEach(g=>{if(/\\[,;:! ]\s*[\^_]/.test(g))out.push('FEHLER KaTeX-Kompatibilität (Hoch/Tiefstellung direkt nach Abstand, z. B. \\,^\\circ → \\,{}^\\circ; die App nutzt KaTeX 0.16.9) '+w+': '+g);try{katex.renderToString(g.slice(1,-1),{throwOnError:true})}catch(e){out.push('FEHLER KaTeX '+w+': '+g)}})};
  const fv=v=>String(+v.toPrecision(6));let n=0;
  for(const b of BLOCKS.filter(b=>b.qs&&(!ids.length||ids.includes(b.id)))){
   b.qs.forEach((q,qi)=>{tex(q.text,b.id+' Q'+(qi+1));tex(q.tip,b.id+' Tipp');if(q.fig&&!String(q.fig()).startsWith('<svg'))out.push('FEHLER Bild '+b.id+' Q'+(qi+1));
