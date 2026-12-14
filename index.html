@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LernApp</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e07a1f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="Persönliche LernApp im Stil eines Moodle-STACK-Quiz mit Kursen (derzeit Grundlagen der Elektrotechnik I), Übersicht der diese Woche fälligen Blöcke und Kursmenü. Aufgabenblöcke mit Fristen, Check-Button pro Frage, Hinweisen statt Lösungen, Einheiten- und Toleranzprüfung, Auswertung mit Prozent und Versuchen sowie Archiv. Weiße Karten, orangefarbene Buttons, mobilfreundlich.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+/* VOICE: nüchtern, vertraut – exakt wie die Moodle-App der HTW
+   IDEA: ein Moodle-Quiz (STACK) mit Fristen-Timeline
+   PICTURE: die Fragekarten selbst, orange Check-Buttons, Fortschrittsbalken
+   COLOUR and TYPE: Weiß, Moodle-Orange #E8862E, Tinte #1d2125; Roboto
+   LAYOUT: eine ruhige Spalte bis 760px, App-Kopfzeile oben */
+:root{color-scheme:light;--or:#E8862E;--ord:#c96d18;--ink:#1d2125;--mut:#6a737b;--ln:#dee2e6;--bg:#fff;--soft:#f5f6f7;--fb:#fbf4e4;--bad:#c0392b;--ok:#2e7d32;--okbg:#e8f4e6;--warn:#f0ad4e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--ln);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.bar .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:8px;height:64px;padding:0 6px}
+.ib{width:48px;height:48px;border:0;background:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib[hidden]{display:none}.ib:hover{background:var(--soft)}.ib svg{width:28px;height:28px}
+.bt{flex:1;font-size:24px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:12px;color:var(--mut);padding:0 8px;white-space:nowrap}
+</style>
+<header class="bar"><div class="in">
+ <button class="ib" id="back" aria-label="Zurück" hidden><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" fill="currentColor"/></svg></button>
+ <button class="ib" id="menub" aria-label="Menü" hidden><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z" fill="currentColor"/></svg></button>
+ <div class="bt" id="ttl">LernApp</div>
+ <span class="sync" id="sync">Lädt …</span>
+ <button class="ib" id="navb" aria-label="Fragennavigation" hidden><svg viewBox="0 0 24 24"><circle cx="4" cy="6" r="2" fill="currentColor"/><circle cx="4" cy="12" r="2" fill="currentColor"/><circle cx="4" cy="18" r="2" fill="currentColor"/><rect x="8" y="5" width="14" height="2.4" rx="1" fill="currentColor"/><rect x="8" y="10.8" width="14" height="2.4" rx="1" fill="currentColor"/><rect x="8" y="16.6" width="14" height="2.4" rx="1" fill="currentColor"/></svg></button>
+</div></header>
+
+<style>
+h2{font-size:21px;font-weight:500;margin:28px 0 10px}
+.sub{color:var(--mut);font-size:14px}
+.card{border:1px solid var(--ln);border-radius:20px;padding:18px 20px;margin:14px 0;background:#fff}
+.tl{display:flex;gap:14px;align-items:center;cursor:pointer}
+.tl:hover{border-color:#c4c9ce}
+.ico{width:46px;height:46px;border-radius:10px;background:#fdeedd;display:grid;place-items:center;flex:none}
+.ico svg{width:26px;height:26px;color:var(--ord)}
+.tl .t{font-weight:500}.tl .m{font-size:14px;color:var(--mut)}
+.due-hot{color:var(--bad)!important;font-weight:500}
+.pb{height:6px;background:#eceff1;border-radius:3px;overflow:hidden;margin-top:6px}.pb i{display:block;height:100%;background:var(--or)}
+.pb.g i{background:var(--ok)}
+.pct{font-size:26px;font-weight:700;color:var(--ok);flex:none;min-width:70px;text-align:right}
+.row{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--ln)}
+.row:last-child{border-bottom:0}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--or);flex:none}
+.row .t{flex:1}
+.btn{display:block;width:100%;border:0;border-radius:10px;background:var(--or);color:#1d2125;font-weight:500;font-size:20px;letter-spacing:.3px;padding:15px 18px;cursor:pointer;text-align:center}
+.btn:hover{background:#ec9645}.btn:disabled{opacity:.45;cursor:default}
+.btn.o{background:#fff;border:2px solid #8f959e;color:var(--ink)}
+.btn.s{display:inline-block;width:auto;font-size:16px;padding:10px 16px}
+.goal{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}
+.empty{color:var(--mut);font-size:15px;padding:6px 2px}
+details>summary{cursor:pointer;font-size:19px;font-weight:500;padding:10px 0;list-style:none}
+details>summary::before{content:"▸ ";color:var(--mut)}details[open]>summary::before{content:"▾ "}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#eceff1;color:#444;margin-left:6px;vertical-align:2px}
+.banner{background:#fff3cd;border:1px solid #f0d78c;border-radius:12px;padding:10px 14px;font-size:14px;margin-top:14px}
+</style>
+<main class="wrap" id="app"><p class="sub" style="padding:30px 0">Lade Aufgaben und Fortschritt …</p></main>
+
+<style>
+.q .qh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.q .qn{font-size:26px;font-weight:500}
+.q .qs{text-align:right;font-size:17px;color:#444;line-height:1.35}
+.q .code{color:#444;font-size:15px;margin-bottom:10px}
+.q .tx{margin:0 0 12px}
+.fig{margin:10px 0 16px;text-align:center}.fig svg{max-width:100%;height:auto}
+.sq{margin:18px 0 6px}
+.sl{margin-bottom:8px}
+.inp{display:flex;gap:8px;align-items:center}
+.inp input[type=text]{border:1.5px solid #8f959e;border-radius:8px;padding:11px 12px;font-size:18px;flex:1 1 auto;width:100%;background:#fff}
+.inp input.u{flex:0 0 104px;width:104px}.inp .fu{flex:none;white-space:nowrap}
+.inp input:focus{outline:2px solid #f3b77c;border-color:var(--or)}
+.inp input:disabled{background:#f3f8f2;border-color:#9cc59a;color:var(--ink)}
+.fu{font-size:18px}
+.mc label{display:flex;gap:12px;align-items:flex-start;padding:9px 6px;border-radius:8px;cursor:pointer}
+.mc label:hover{background:var(--soft)}.mc input{width:22px;height:22px;margin-top:2px;accent-color:var(--or);flex:none}
+.intp{border:1px solid var(--ln);padding:12px 16px;margin:12px 0 0;font-size:16px}
+.intp .k{text-align:center;padding:8px 0 2px;font-size:20px}
+.fbk{background:var(--fb);padding:12px 16px;margin:10px 0 4px;font-size:17px}
+.fbk .no{color:var(--bad)}.fbk .yes{color:var(--ok);font-weight:500}
+.fbk .h{margin:6px 0;color:#3d3d3d}
+.fbk.okb{background:var(--okbg);animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:scale(1)}}
+.badge{display:inline-block;font-size:13px;font-weight:500;padding:2px 9px;border-radius:10px;margin-left:6px}
+.b1{background:#d9efd6;color:#1f5f22}.bn{background:#fdecc8;color:#7a5200}.b0{background:#f6d6d2;color:#8a2318}
+.q .ck{margin-top:18px}
+.rep{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;padding:8px 0 0}
+.card.q{scroll-margin-top:80px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:15}
+.foot .in{max-width:760px;margin:0 auto;display:flex;gap:14px}
+.foot .btn{flex:1}
+.tip{margin:6px 0 10px;font-size:16px}.tip summary{cursor:pointer;color:#7a5200;font-size:15px;list-style:none}.tip summary::before{content:''}.tip>div{background:#fdf6e7;border-radius:8px;padding:8px 12px;margin-top:6px}
+.sol{border-left:3px solid var(--ok);padding:6px 12px;margin:8px 0;background:#fafcf9;font-size:16px}
+.yours{font-size:15px;color:var(--mut)}
+.big{display:flex;align-items:center;gap:18px}
+.ring{width:96px;height:96px;flex:none}
+</style>
+
+<style>
+.nav{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.nav.on{display:block}
+.nav .p{position:absolute;right:0;top:0;bottom:0;width:min(320px,86vw);background:#fff;padding:20px;overflow:auto}
+.nav h3{margin:4px 0 14px;font-weight:500}
+.nav.l .p{left:0;right:auto}
+.mi{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 14px;border-radius:12px;cursor:pointer;font-size:17px}
+.mi:hover{background:var(--soft)}.mi.on{background:#fdeedd;color:var(--ord);font-weight:500}.mi small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.nav .p h4{margin:18px 14px 6px;font-size:13px;font-weight:500;color:var(--mut)}
+.qb{display:inline-grid;place-items:center;width:46px;height:54px;border:1.5px solid #8f959e;border-radius:6px;margin:0 8px 10px 0;cursor:pointer;font-weight:500;position:relative;overflow:hidden;background:#fff}
+.qb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:#e9ecef}
+.qb.d::after{background:#5cb85c}.qb.p::after{background:var(--warn)}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:grid;place-items:center;padding:16px}
+.mod .p{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:22px}
+.mod h3{margin:0 0 8px;font-weight:500}.mod .bb{display:flex;gap:10px;margin-top:18px}.mod .bb .btn{font-size:17px;padding:12px}
+.mod textarea{width:100%;min-height:90px;border:1.5px solid #8f959e;border-radius:8px;padding:10px;font:inherit;font-size:16px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1d2125;color:#fff;padding:12px 18px;border-radius:12px;z-index:60;font-size:15px;max-width:90vw;text-align:center}
+canvas#cf{position:fixed;inset:0;pointer-events:none;z-index:70}
+</style>
+<div class="nav" id="nav"><div class="p" id="navp"></div></div>
+<div class="nav l" id="menu"><div class="p" id="menup"></div></div>
+<canvas id="cf"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.0/lib/browser/math.js"></script>
+
+<!-- Inhalte: courses/index.js (Kursliste) + je Kurs courses/<id>/figures.js und blocks.js -->
+<script src="lib/ghdb.js"></script>
+<script src="courses/index.js"></script>
+<script>window.LOAD=(async()=>{for(const c of COURSES)for(const f of ['figures.js','blocks.js'])await new Promise(ok=>{const s=document.createElement('script');s.src=c.folder+f;s.onload=ok;s.onerror=()=>{c.err=1;ok()};document.head.appendChild(s)})})();</script>
+
+<!-- ================= ENGINE ================= -->
+<script>
+{
+/* ---------- Einheiten ---------- */
+const D=(m,kg,s,A,K)=>[m,kg,s,A,K];
+const UN={m:[1,D(1,0,0,0,0)],g:[1e-3,D(0,1,0,0,0)],t:[1e3,D(0,1,0,0,0)],s:[1,D(0,0,1,0,0)],min:[60,D(0,0,1,0,0)],h:[3600,D(0,0,1,0,0)],A:[1,D(0,0,0,1,0)],K:[1,D(0,0,0,0,1)],
+ V:[1,D(2,1,-3,-1,0)],'Ω':[1,D(2,1,-3,-2,0)],Ohm:[1,D(2,1,-3,-2,0)],ohm:[1,D(2,1,-3,-2,0)],S:[1,D(-2,-1,3,2,0)],W:[1,D(2,1,-3,0,0)],J:[1,D(2,1,-2,0,0)],C:[1,D(0,0,1,1,0)],As:[1,D(0,0,1,1,0)],
+ Hz:[1,D(0,0,-1,0,0)],hz:[1,D(0,0,-1,0,0)],N:[1,D(1,1,-2,0,0)],Pa:[1,D(-1,1,-2,0,0)],F:[1,D(-2,-1,4,2,0)],H:[1,D(2,1,-2,-2,0)],T:[1,D(0,1,-2,-1,0)],Wb:[1,D(2,1,-2,-1,0)],Vs:[1,D(2,1,-2,-1,0)],VA:[1,D(2,1,-3,0,0)],
+ L:[1e-3,D(3,0,0,0,0)],l:[1e-3,D(3,0,0,0,0)],Wh:[3600,D(2,1,-2,0,0)],Ah:[3600,D(0,0,1,1,0)],eV:[1.6e-19,D(2,1,-2,0,0)]};
+const PF={Y:1e24,Z:1e21,E:1e18,P:1e15,T:1e12,G:1e9,M:1e6,k:1e3,h:1e2,da:10,d:.1,c:.01,m:1e-3,'µ':1e-6,'μ':1e-6,u:1e-6,n:1e-9,p:1e-12,f:1e-15,a:1e-18};
+function atom(a){if(UN[a])return UN[a];for(const p of ['da',...Object.keys(PF).filter(x=>x!=='da')]){if(a.startsWith(p)&&UN[a.slice(p.length)]&&a.length>p.length){const u=UN[a.slice(p.length)];return[u[0]*PF[p],u[1]]}}return null}
+function parseUnit(str){
+ let s=(str||'').trim().replace(/²/g,'^2').replace(/³/g,'^3').replace(/⁻¹/g,'^-1').replace(/[·⋅×]/g,'*').replace(/\s*\*\s*/g,'*').replace(/\s+/g,'*');
+ if(!s)return{f:1,d:D(0,0,0,0,0),empty:true};if(s==='%')return{f:.01,d:D(0,0,0,0,0)};
+ const parts=s.split('/');let f=1,d=D(0,0,0,0,0);
+ for(let i=0;i<parts.length;i++){const sg=i?-1:1;for(const tok of parts[i].split('*')){if(!tok||tok==='1')continue;
+  const mm=tok.match(/^([A-Za-zµμΩ]+)\^?\(?(-?\d+)?\)?$/);if(!mm)return null;const u=atom(mm[1]);if(!u)return null;const e=(mm[2]?+mm[2]:1)*sg;f*=u[0]**e;for(let k=0;k<5;k++)d[k]+=u[1][k]*e}}
+ return{f,d}}
+const sameD=(a,b)=>a.every((x,i)=>x===b[i]);
+/* ---------- Zahlen ---------- */
+function parseVal(str){
+ let s=(str||'').trim().replace(/−/g,'-').replace(/[·×⋅]/g,'*').replace(/,/g,'.');if(!s)return null;
+ if(window.math){try{const n=math.parse(s);const v=n.evaluate({});if(typeof v==='number'&&isFinite(v))return{v,tex:n.toTex({parenthesis:'auto',implicit:'show'})}}catch(e){}}
+ try{const v=compileExpr(s,[])({});if(isFinite(v))return{v,tex:s.replace(/\*/g,'\\cdot ')}}catch(e){}return null}
+function splitVU(str){const m=(str||'').trim().match(/^(.*?[\d)\s])\s*([A-Za-zµμΩ][A-Za-zµμΩ0-9^²³\/*·⁻¹]*)$/);return m?[m[1],m[2]]:null}
+/* ---------- Mini-Formelauswerter (für Formel-Aufgaben) ---------- */
+function compileExpr(src,vars){vars=vars||[];
+ const s=src.replace(/²/g,'^2').replace(/³/g,'^3').replace(/−/g,'-').replace(/[·×⋅]/g,'*').replace(/,/g,'.');let i=0;const toks=[];
+ while(i<s.length){const c=s[i];if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;if(/[eE]/.test(s[j]||'')&&(/[0-9]/.test(s[j+1]||'')||(/[-+]/.test(s[j+1]||'')&&/[0-9]/.test(s[j+2]||'')))){j+=/[-+]/.test(s[j+1])?2:1;while(/[0-9]/.test(s[j]||''))j++}toks.push({n:parseFloat(s.slice(i,j))});i=j}
+  else if(/\s/.test(c)){i++}else if(/[A-Za-zαβϑρσµπΩ_]/.test(c)){let j=i+1;while(j<s.length&&/[A-Za-z0-9_]/.test(s[j]))j++;const id=s.slice(i,j);if(FN[id]||id==='pi'||vars.includes(id)||![...id].every(ch=>vars.includes(ch)))toks.push({id});else for(const ch of id)toks.push({id:ch});i=j}
+  else if('+-*/^()'.includes(c)){toks.push({op:c});i++}else throw new Error('Zeichen „'+c+'“ unbekannt')}
+ const t2=[];for(let k=0;k<toks.length;k++){const a=toks[k],b=toks[k+1];t2.push(a);if(b&&(a.n!==undefined||(a.id&&!FN[a.id])||a.op===')')&&(b.n!==undefined||b.id||b.op==='('))t2.push({op:'*'})}
+ let p=0;const peek=()=>t2[p],eat=o=>{if(t2[p]&&t2[p].op===o){p++;return true}return false};
+ function prim(){const t=t2[p++];if(!t)throw new Error('Formel unvollständig');if(t.n!==undefined)return()=>t.n;
+  if(t.op==='('){const e=add();if(!eat(')'))throw new Error('Klammer fehlt');return e}
+  if(t.op==='-'){const e=pow();return sc=>-e(sc)}if(t.op==='+')return pow();
+  if(t.id){if(FN[t.id]){if(!eat('('))throw new Error(t.id+'( fehlt');const e=add();if(!eat(')'))throw new Error('Klammer fehlt');return sc=>FN[t.id](e(sc))}
+   if(t.id==='pi'||t.id==='π')return()=>Math.PI;const id=t.id;return sc=>{if(!(id in sc))throw new Error('Variable „'+id+'“ kommt hier nicht vor');return sc[id]}}
+  throw new Error('Formel nicht lesbar')}
+ function pow(){const b=prim();if(eat('^')){const e=unary();return sc=>Math.pow(b(sc),e(sc))}return b}
+ function unary(){if(eat('-')){const e=unary();return sc=>-e(sc)}return pow()}
+ function mul(){let l=unary();for(;;){if(eat('*')){const a=l,r=unary();l=sc=>a(sc)*r(sc)}else if(eat('/')){const a=l,r=unary();l=sc=>a(sc)/r(sc)}else return l}}
+ function add(){let l=mul();for(;;){if(eat('+')){const a=l,r=mul();l=sc=>a(sc)+r(sc)}else if(eat('-')){const a=l,r=mul();l=sc=>a(sc)-r(sc)}else return l}}
+ const f=add();if(p<t2.length)throw new Error('Formel nicht lesbar');return f}
+const FN={sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,ln:Math.log,exp:Math.exp};
+function checkExpr(sub,str){
+ const s=(str||'').trim().replace(/^[A-Za-z_]\w*\s*=\s*/,'');if(!s)return{st:'inv',msg:'Bitte gib eine Formel ein.'};
+ let f,g;try{f=compileExpr(s,sub.vars);g=compileExpr(sub.ans,sub.vars)}catch(e){return{st:'inv',msg:e.message+'. Erlaubt sind die Variablen '+sub.vars.join(', ')+', z. B. '+sub.ex}}
+ let tex=s;try{if(window.math)tex=math.parse(s.replace(/,/g,'.')).toTex({parenthesis:'auto'})}catch(e){}
+ try{for(let k=0;k<4;k++){const sc={};sub.vars.forEach(v=>sc[v]=0.7+Math.random()*2.3);const a=f(sc),b=g(sc);if(!isFinite(a))return{st:'inv',msg:'Die Formel liefert keinen Zahlenwert.',tex};if(Math.abs(a-b)>1e-7*Math.abs(b))return{st:'no',tex}}}catch(e){return{st:'inv',msg:e.message+'. Erlaubt: '+sub.vars.join(', '),tex}}
+ return{st:'ok',tex}}
+/* ---------- Prüfen ---------- */
+function check(sub,raw){
+ if(sub.t==='expr')return checkExpr(sub,raw.v);
+ if(sub.t==='mc'){if(raw.v==null)return{st:'inv',msg:'Bitte wähle eine Antwort.'};return raw.v==sub.ans?{st:'ok'}:{st:'no'}}
+ let vs=raw.v,us=raw.u||'';let pv=parseVal(vs);
+ if(!pv&&sub.t==='num'&&!sub.fix){const sp=splitVU(vs);if(sp){pv=parseVal(sp[0]);if(pv&&!us)us=sp[1]}}
+ if(!pv)return{st:'inv',msg:'Diese Eingabe kann ich nicht lesen. Beispiele: 4,5 · 1.6e-19 · 2.5*10^-3 · 16*sqrt(3)/pi'};
+ const exU=parseUnit(sub.t==='cnt'?'':(sub.fix||sub.unit));let given,gu;
+ if(sub.t==='cnt'){given=pv.v;gu={d:exU.d}}
+ else if(sub.fix){given=pv.v*exU.f;gu=exU}
+ else{if(!us.trim())return{st:'inv',msg:'Bitte gib auch eine Einheit an.',tex:pv.tex};gu=parseUnit(us);if(!gu)return{st:'inv',msg:'Diese Einheit kenne ich nicht. Beispiele: mA · kΩ (oder kOhm) · m² · µs · m/s · kWh',tex:pv.tex};given=pv.v*gu.f}
+ const exp=sub.ans*exU.f,tol=sub.tol||0.01;const tex=pv.tex+(sub.t==='num'?'\\,'+texU(sub.fix||us):'');
+ if(!sameD(gu.d,exU.d))return{st:'no',tex,hint:'Die Einheit passt nicht zur gesuchten Größe'+(sub.q?' – gesucht ist '+sub.q+'.':'.')};
+ const near=(a,b)=>b===0?Math.abs(a)<1e-12:Math.abs(a-b)<=tol*Math.abs(b);
+ if(near(given,exp))return{st:'ok',tex};
+ for(const tr of sub.traps||[])if(near(given,tr.v*exU.f))return{st:'no',tex,hint:tr.m};
+ if(near(-given,exp))return{st:'no',tex,hint:'Der Betrag stimmt – prüf das Vorzeichen.'};
+ if(given!==0&&exp!==0&&given/exp>0){const k=Math.log10(given/exp),kr=Math.round(k);if(kr!==0&&Math.abs(k-kr)<Math.log10(1+tol))return{st:'no',tex,hint:`Fast! Dein Ergebnis liegt um den Faktor $10^{${kr}}$ daneben – prüf Vorsätze und Zehnerpotenzen.`}}
+ return{st:'no',tex}}
+function texU(u){if(!u)return'';return'\\mathrm{'+u.replace(/Ω|Ohm|ohm/g,'\\Omega ').replace(/µ|μ/g,'\\mu ').replace(/²/g,'^2').replace(/³/g,'^3').replace(/\*/g,'\\cdot ')+'}'}
+
+/* ---------- Zeit ---------- */
+const now=()=>new Date();
+const fmt=d=>d.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+const fmtD=d=>d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Berlin'});
+function left(d){const ms=d-now();if(ms<=0)return'abgelaufen';const h=Math.floor(ms/36e5),dd=Math.floor(h/24);return dd>0?`noch ${dd} T ${h%24} Std`:`noch ${h} Std ${Math.floor(ms/6e4)%60} Min`}
+function todayEnd(){const n=now();return new Date(n.getFullYear(),n.getMonth(),n.getDate(),23,59,0)}
+
+/* ---------- Speicher ---------- */
+let prog={},ovr={},db=null,mode='lokal';
+const LK='get1-progress-v1';
+function lsGet(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
+function lsSet(){try{localStorage.setItem(LK,JSON.stringify(prog))}catch(e){}}
+const chain={};
+function save(id){if(prog[id])prog[id]._t=Date.now();lsSet();if(!db)return;const data=JSON.parse(JSON.stringify(prog[id])),t0=performance.now();DG.pend++;
+ chain[id]=(chain[id]||Promise.resolve()).then(()=>db.doc('progress/'+id).set(data)).then(r=>{DG.db=Math.max(DG.db,performance.now()-t0);return r}).finally(()=>DG.pend--).then(()=>setSync('Gespeichert ✓')).catch(()=>setSync('Speichern fehlgeschlagen'))}
+function setSync(t){$('#sync').textContent=t}
+async function boot(){
+ if(typeof BLOCKS==='undefined'||!BLOCKS.length){$('#app').innerHTML='<p class="banner">Die Aufgaben konnten nicht geladen werden – bitte Seite neu laden.</p>';setSync('Fehler');return}
+ prog=lsGet();
+ const tmo=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('__t'),ms))]);
+ GH.bind(()=>prog);
+ try{if(GH.token()){const r=await tmo(GH.load(),15000);if(r&&r!=='__t'){db=GH.db;mode='server';const sp=r.progress||{};let push=false;
+   for(const k in prog){const a=prog[k],c=sp[k];if(!c||(a._t||0)>(c._t||0)){sp[k]=a;push=true}}
+   prog=sp;ovr=r.overrides||{};lsSet();if(push)db.doc('progress/_').set({}).catch(()=>{})}}}catch(e){}
+ setSync(mode==='server'?'Synchronisiert':(GH.token()?'Offline – nur lokal':'Nur lokal ⚙'));
+ /* Direkt in einem Block geöffnet (z. B. nach Neuladen): Startseite unter den Block in den Verlauf legen, damit die Zurück-Taste dorthin führt */
+ const h0=location.hash.slice(1),b0=/^[qr]-/.test(h0)&&B(h0.slice(2));if((b0||/^k-/.test(h0))&&!history.state?.base){try{history.replaceState({base:1},'','#home');if(b0)history.pushState(null,'','#k-'+b0.course);history.pushState(null,'','#'+h0)}catch(e){}}
+ route();diagPending()}
+
+/* ---------- Status ---------- */
+const B=id=>BLOCKS.find(b=>b.id===id);
+const P=id=>(prog[id]=prog[id]||{subs:{}});
+function dueOf(b){const o=ovr[b.id];if(o&&o.due)return new Date(o.due);if(b.kind==='reg')return new Date(b.due);const p=prog[b.id];return p&&p.armedDue?new Date(p.armedDue):null}
+function stateOf(b){const p=prog[b.id]||{};if(!b.qs)return b.kind==='reg'&&now()<new Date(b.opens)?'upcoming':'tba';if(p.status==='submitted')return'done';
+ if(b.kind==='reg'&&now()<new Date(b.opens)&&!(ovr[b.id]&&ovr[b.id].open))return'upcoming';const d=dueOf(b);if(d&&now()>d)return'expired';return'open'}
+const fin=b=>['done','expired'].includes(stateOf(b));
+function finAt(b){const p=prog[b.id]||{};return p.status==='submitted'?new Date(p.submittedAt):dueOf(b)}
+function subsOf(b){const a=[];b.qs.forEach((q,qi)=>q.subs.forEach((s,si)=>a.push([qi,si,s])));return a}
+const sk=(qi,si)=>qi+'_'+si;
+function stats(b){const p=prog[b.id]||{subs:{}};let tot=0,ok=0,first=0,qsum=0;
+ b.qs.forEach((q,qi)=>{let qo=0;q.subs.forEach((s,si)=>{tot++;const x=p.subs[sk(qi,si)];if(x&&x.ok){ok++;qo++;if(x.okAt===1)first++}});qsum+=qo/q.subs.length});
+ return{tot,ok,first,pct:Math.round(qsum/b.qs.length*100)}}
+
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function km(el){if(window.renderMathInElement)try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}}
+function kt(tex,el,disp){if(window.katex)try{katex.render(tex,el,{throwOnError:false,displayMode:!!disp});return}catch(e){}el.textContent=tex}
+function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
+function modal(title,html,okTxt,cb,cancel){const m=document.createElement('div');m.className='mod';m.innerHTML=`<div class="p"><h3>${title}</h3><div>${html}</div><div class="bb">${cancel!==false?'<button class="btn o" data-x>Abbrechen</button>':''}<button class="btn" data-ok>${okTxt}</button></div></div>`;document.body.appendChild(m);km(m);
+ m.querySelector('[data-ok]').onclick=()=>{const r=cb&&cb(m);if(r!==false)m.remove()};const x=m.querySelector('[data-x]');if(x)x.onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()}}
+const ICO=`<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m-7 14.5-4.5-4.5 1.4-1.4 3.1 3.1 5.6-5.6 1.4 1.4z"/></svg>`;
+const praise=['Richtige Antwort, gut gemacht!','Richtige Antwort, gut gemacht!','Richtige Antwort, stark!','Richtige Antwort, sauber gerechnet!'];
+
+/* ---------- Routing ---------- */
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+window.addEventListener('hashchange',route);
+$('#back').onclick=()=>{const h=location.hash.slice(1),b=/^[qr]-/.test(h)&&B(h.slice(2));go(b?'k-'+b.course:'home')};
+$('#menub').onclick=openMenu;
+const C=id=>COURSES.find(c=>c.id===id);
+function route(){const h=location.hash.slice(1);window.scrollTo(0,0);
+ if(h.startsWith('q-')&&B(h.slice(2)))return viewBlock(B(h.slice(2)));
+ if(h.startsWith('r-')&&B(h.slice(2)))return viewReview(B(h.slice(2)));
+ if(h.startsWith('k-')&&C(h.slice(2)))return viewCourse(C(h.slice(2)));
+ viewDash()}
+
+/* ---------- Übersicht (alle Kurse) + Menü ---------- */
+function viewDash(){
+ $('#back').hidden=true;$('#menub').hidden=false;$('#navb').hidden=true;$('#ttl').textContent='LernApp';$('.foot')?.remove();
+ const wk=new Date(+now()+7*864e5);
+ const due=BLOCKS.filter(b=>stateOf(b)==='open'&&dueOf(b)&&dueOf(b)<=wk).sort((a,c)=>dueOf(a)-dueOf(c));
+ const up=BLOCKS.filter(b=>stateOf(b)==='upcoming'&&b.due&&new Date(b.due)<=wk).sort((a,c)=>new Date(a.due)-new Date(c.due));
+ let h='';
+ if(mode!=='server')h+=`<div class="banner">Keine Server-Verbindung: Fortschritt wird gerade nur auf diesem Gerät gespeichert.</div>`;
+ h+=`<h2>Fällig in den nächsten 7 Tagen</h2>`+(due.length?due.map(b=>blockRow(b,'',1)).join(''):`<p class="empty">Diese Woche nichts fällig. 🎉</p>`);
+ if(up.length)h+=`<h2>Öffnet bald</h2><div class="card" style="padding:6px 16px">${up.map(b=>`<div class="row"><div class="t"><div><span class="chip">${esc(C(b.course).short)}</span> ${esc(b.code)} ${esc(b.title)}</div><div class="sub">öffnet ${fmtD(new Date(b.opens))} · fällig ${fmt(new Date(b.due))}</div></div></div>`).join('')}</div>`;
+ h+=`<h2>Kurse</h2>`+COURSES.map(c=>{const op=BLOCKS.filter(b=>b.course===c.id&&b.qs&&!fin(b)).length;
+  return `<div class="card tl" data-go="k-${c.id}"><div style="flex:1"><div class="t">${esc(c.short)} · ${esc(c.title)}</div><div class="m">${esc([c.prof,c.term].filter(Boolean).join(' · '))}${c.err?' · <b>Laden fehlgeschlagen</b>':` · ${op} offene Blöcke`}</div></div></div>`}).join('');
+ $('#app').innerHTML=h;$('#app').querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go(e.dataset.go))}
+function openMenu(){const m=$('#menu'),h=location.hash.slice(1);
+ $('#menup').innerHTML=`<h3>LernApp</h3><button class="mi ${h.startsWith('k-')?'':'on'}" data-m="home">Übersicht<small>Alles, was diese Woche fällig ist</small></button><h4>Kurse</h4>`+COURSES.map(c=>`<button class="mi ${h==='k-'+c.id?'on':''}" data-m="k-${c.id}">${esc(c.short)}<small>${esc(c.title)}</small></button>`).join('')+`<h4>App</h4><button class="mi" data-set>Sync & Sicherung<small>${mode==='server'?'Mit GitHub synchronisiert':'Nicht synchronisiert'}</small></button>`;
+ m.classList.add('on');m.onclick=e=>{if(e.target===m)m.classList.remove('on')};m.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{m.classList.remove('on');go(e.dataset.m)});m.querySelector('[data-set]').onclick=()=>{m.classList.remove('on');openSettings()}}
+
+/* ---------- Sync & Sicherung ---------- */
+function openSettings(){const st=mode==='server'?'✅ Mit GitHub synchronisiert ('+GH.OWNER+'/'+GH.REPO+').':GH.token()?'⚠️ Schlüssel gespeichert, aber keine Verbindung'+(GH.err()?' ('+esc(GH.err())+')':'')+'. Fortschritt wird lokal gespeichert und später hochgeladen.':'⚠️ Noch kein Schlüssel – Fortschritt nur auf diesem Gerät.';
+ modal('Sync & Sicherung',`<p>${st}</p><p style="margin:14px 0 6px">GitHub-Schlüssel (nur für <b>${GH.REPO}</b>):</p><input id="tok" type="password" autocomplete="off" placeholder="${GH.token()?'••••••• (gespeichert)':'github_pat_…'}" style="width:100%;font-size:16px;padding:10px;border:1.5px solid #8f959e;border-radius:8px">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn o" id="bkd" style="font-size:15px;padding:10px">Sicherung herunterladen</button><label class="btn o" style="font-size:15px;padding:10px;cursor:pointer">Sicherung laden<input type="file" id="bku" accept=".json,application/json" hidden></label></div>`,'Speichern',()=>{const t=document.getElementById('tok').value.trim();if(t){GH.setToken(t);location.reload()}return true});
+ document.getElementById('bkd').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'LernApp',at:new Date().toISOString(),progress:prog},null,1)],{type:'application/json'}));a.download='LernApp-Sicherung-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){toast('Download nicht möglich')}};
+ document.getElementById('bku').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t),p=d.progress||d;let n=0;for(const k in p){const a=prog[k];if(!a||(p[k]._t||0)>=(a._t||0)){prog[k]=p[k];n++}}lsSet();if(db)db.doc('progress/_').set({}).catch(()=>{});toast(n+' Blöcke geladen');setTimeout(()=>location.reload(),900)}).catch(()=>toast('Datei nicht lesbar'))}}
+$('#sync').onclick=()=>{if(mode!=='server')openSettings()};
+
+/* ---------- Kursseite ---------- */
+function blockRow(b,extra,showC){const st=stats(b),d=dueOf(b),hot=d&&d-now()<864e5;
+ return `<div class="card tl" data-go="${fin(b)?'r-':'q-'}${b.id}"><div class="ico">${ICO}</div><div style="flex:1"><div class="t">${showC?`<span class="chip">${esc(C(b.course).short)}</span> `:''}${esc(b.code)} ${esc(b.title)}</div>
+ <div class="m ${hot?'due-hot':''}">${d?'Fällig: '+fmt(d)+' · '+left(d):'Ohne Frist'} · Folie ${b.fol}</div>
+ <div class="pb"><i style="width:${st.ok/st.tot*100}%"></i></div><div class="m">${st.ok} von ${st.tot} Teilaufgaben richtig${extra||''}</div></div></div>`}
+function viewCourse(c){
+ $('#back').hidden=true;$('#menub').hidden=false;$('#navb').hidden=true;$('#ttl').textContent=c.short;$('.foot')?.remove();
+ const CB=BLOCKS.filter(b=>b.course===c.id),GOAL=c.goal;
+ const due=CB.filter(b=>stateOf(b)==='open'&&dueOf(b)).sort((a,c)=>dueOf(a)-dueOf(c));
+ const back=CB.filter(b=>b.kind==='back'&&!fin(b)&&!dueOf(b));
+ const up=CB.filter(b=>stateOf(b)==='upcoming');
+ const done=CB.filter(fin).sort((a,c)=>finAt(c)-finAt(a));
+ const recent=done.filter(b=>now()-finAt(b)<7*864e5),old=done.filter(b=>now()-finAt(b)>=7*864e5);
+ const allBack=CB.filter(b=>b.kind==='back'),bDone=allBack.filter(fin).length;
+ let h='';
+ if(mode!=='server')h+=`<div class="banner">Keine Server-Verbindung: Fortschritt wird gerade nur auf diesem Gerät gespeichert.</div>`;
+ h+=`<h2>Fällig</h2>`+(due.length?due.map(b=>blockRow(b)).join(''):`<p class="empty">Gerade nichts fällig. 🎉</p>`);
+ h+=`<h2>Nachholen <span class="chip">ohne Frist</span></h2>${GOAL&&allBack.length?`<div class="goal"><span>${GOAL.label}</span><span>${bDone} / ${allBack.length} erledigt</span></div><div class="pb g"><i style="width:${bDone/allBack.length*100}%"></i></div>`:''}
+ <div class="card" style="padding:6px 16px">${back.map(b=>{const ready=!!b.qs,st=ready?stats(b):null;return `<div class="row"><input type="checkbox" data-arm="${b.id}" ${ready?'':'disabled'} aria-label="${esc(b.title)} auswählen"><div class="t" ${ready?`data-go="q-${b.id}" style="cursor:pointer"`:''}><div>${esc(b.code)} ${esc(b.title)}</div><div class="sub">Folie ${b.fol} · ${ready?st.ok+' / '+st.tot+' richtig':'Inhalt folgt'}</div></div></div>`}).join('')||'<p class="empty">Alles nachgeholt!</p>'}</div>
+ <button class="btn" id="armb" disabled>Heute scharf stellen</button><p class="sub">Ausgewählte Blöcke werden heute bis 23:59 fällig. Lässt sich nicht rückgängig machen.</p>`;
+ if(up.length)h+=`<h2>Demnächst</h2><div class="card" style="padding:6px 16px">${up.map(b=>`<div class="row"><div class="t"><div>${esc(b.code)} ${esc(b.title)}</div><div class="sub">öffnet ${fmtD(new Date(b.opens))} · fällig ${fmt(new Date(b.due))}</div></div></div>`).join('')}</div>`;
+ h+=`<h2>Auswertung</h2>`+(recent.length?recent.map(b=>{const s=stats(b);return `<div class="card tl" data-go="r-${b.id}"><div style="flex:1"><div class="t">${esc(b.code)} ${esc(b.title)}</div><div class="m">${stateOf(b)==='expired'?'Frist abgelaufen':'Abgegeben'} ${fmt(finAt(b))} · ${s.first} von ${s.tot} im 1. Versuch</div></div><div class="pct">${s.pct} %</div></div>`}).join(''):`<p class="empty">Noch nichts abgegeben.</p>`);
+ h+=`<details class="card" style="padding:4px 20px"><summary>Archiv (${old.length})</summary>${old.length?old.map(b=>{const s=stats(b);return `<div class="row" data-go="r-${b.id}" style="cursor:pointer"><div class="t">${esc(b.code)} ${esc(b.title)}<div class="sub">${s.first}/${s.tot} im 1. Versuch</div></div><b style="color:var(--ok)">${s.pct} %</b></div>`}).join(''):'<p class="empty">Hier landen Blöcke eine Woche nach der Abgabe.</p>'}</details>`;
+ $('#app').innerHTML=h;
+ $('#app').querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>go(e.dataset.go));
+ const cbs=[...$('#app').querySelectorAll('[data-arm]')],ab=$('#armb');
+ cbs.forEach(c=>c.onchange=()=>{const n=cbs.filter(x=>x.checked).length;ab.disabled=!n;ab.textContent=n?`Heute scharf stellen (${n})`:'Heute scharf stellen'});
+ ab.onclick=()=>{const ids=cbs.filter(x=>x.checked).map(x=>x.dataset.arm);const e=todayEnd();
+  modal('Scharf stellen?',`<p>${ids.map(i=>'<b>'+esc(B(i).code+' '+B(i).title)+'</b>').join('<br>')}</p><p>werden fällig am <b>${fmt(e)}</b>. Danach wird automatisch ausgewertet. Das lässt sich in der App nicht rückgängig machen.</p>`,'Scharf stellen',()=>{ids.forEach(i=>{P(i).armedDue=e.toISOString();P(i).armedAt=now().toISOString();save(i)});toast('Scharf gestellt – los geht’s! 💪');viewCourse(c)})}}
+
+/* ---------- Quiz ---------- */
+let cur=null;
+function qStatus(b,qi){const p=prog[b.id]||{subs:{}},q=b.qs[qi];let ok=0,tried=false;q.subs.forEach((s,si)=>{const x=p.subs[sk(qi,si)];if(x){if(x.ok)ok++;if(x.tries)tried=true}});return{ok,n:q.subs.length,tried,mark:ok/q.subs.length}}
+function viewBlock(b){
+ cur=b;const st=stateOf(b);if(st==='done'||st==='expired')return viewReview(b);
+ if(!b.qs||st==='upcoming'){go('k-'+b.course);return}
+ $('#back').hidden=false;$('#menub').hidden=true;$('#navb').hidden=false;$('#ttl').textContent=b.code+' '+b.title;
+ const d=dueOf(b);let h=`<p class="sub" style="margin-top:16px">${d?'Fällig: <b>'+fmt(d)+'</b> · '+left(d):'Nachholblock ohne Frist'} · Skript Folie ${b.fol}</p>`;
+ b.qs.forEach((q,qi)=>{h+=`<section class="card q" id="Q${qi}"><div class="qh"><div class="qn">Question ${qi+1}</div><div class="qs" id="qs${qi}"></div></div><div class="code">${esc(q.code)}</div><div class="tx">${md(q.text)}</div>${q.fig?`<div class="fig">${q.fig()}</div>`:''}${q.tip?`<details class="tip"><summary>💡 Tipp anzeigen</summary><div>${md(q.tip)}</div></details>`:''}`;
+  q.subs.forEach((s,si)=>{h+=`<div class="sq" id="s${qi}_${si}"></div>`});
+  h+=`<button class="btn ck" data-ck="${qi}">Check</button><button class="rep" data-rep="${qi}">Problem mit dieser Aufgabe melden</button></section>`});
+ $('#app').innerHTML=h;km($('#app'));
+ b.qs.forEach((q,qi)=>{q.subs.forEach((s,si)=>renderSub(b,qi,si));qHead(b,qi)});
+ $('#app').querySelectorAll('[data-ck]').forEach(e=>e.onclick=()=>doCheck(b,+e.dataset.ck));
+ $('#app').querySelectorAll('[data-rep]').forEach(e=>e.onclick=()=>report(b,+e.dataset.rep));
+ let f=document.querySelector('.foot');if(!f){f=document.createElement('div');f.className='foot';document.body.appendChild(f)}
+ f.innerHTML=`<div class="in"><button class="btn o" id="nx"></button><button class="btn" id="sb">Submit</button></div>`;
+ $('#nx').onclick=()=>nxGo(b);$('#sb').onclick=()=>submit(b);nxUpd(b);
+ $('#navb').onclick=()=>openNav(b)}
+function qHead(b,qi){const s=qStatus(b,qi),el=$('#qs'+qi);const all=s.ok===s.n;
+ el.innerHTML=all?`Correct<br>Mark 1.00 out of 1.00`:s.tried?`Not complete<br>Mark ${s.mark.toFixed(2)} out of 1.00`:`Not complete<br>Marked out of 1.00`;
+ const bt=document.querySelector(`[data-ck="${qi}"]`);if(bt)bt.disabled=all;nxUpd(b)}
+/* Fußleiste: zur nächsten noch offenen Aufgabe springen (ersetzt Moodles „Previous“) */
+function nxUpd(b){const n=$('#nx');if(!n)return;const st=stats(b),o=st.tot-st.ok;n.style.display=o?'':'none';n.textContent='↓ '+o+' offen'}
+function nxGo(b){const open=b.qs.map((q,qi)=>qi).filter(qi=>{const s=qStatus(b,qi);return s.ok<s.n});if(!open.length)return;
+ const t=open.find(qi=>document.getElementById('Q'+qi).getBoundingClientRect().top>200);document.getElementById('Q'+(t??open[0])).scrollIntoView({behavior:'smooth',block:'start'})}
+function renderSub(b,qi,si){
+ const s=b.qs[qi].subs[si],x=(prog[b.id]?.subs||{})[sk(qi,si)]||{},el=$(`#s${qi}_${si}`),dis=x.ok?'disabled':'';
+ let h=`<div class="sl">${md(s.l)}</div>${s.tip?`<details class="tip"><summary>💡 Tipp anzeigen</summary><div>${md(s.tip)}</div></details>`:''}`;
+ if(s.t==='mc'){h+=`<div class="mc">${s.o.map((o,i)=>`<label><input type="radio" name="r${qi}_${si}" value="${i}" ${x.v==i&&x.v!==undefined&&x.v!==''?'checked':''} ${dis}><span>${o}</span></label>`).join('')}</div>`}
+ else{h+=`<div class="inp">${s.lab?`<span class="fu" data-k="${esc(s.lab)}"></span>`:''}<input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${s.t==='expr'?'Formel, z. B. '+esc(s.ex):'Wert'}" value="${esc(x.v||'')}" data-v ${dis}>${s.suf?`<span class="fu">${esc(s.suf)}</span>`:''}${s.t==='num'?(s.fix?`<span class="fu" data-k="${esc(texU(s.fix))}"></span>`:`<input class="u" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Einheit" value="${esc(x.u||'')}" data-u ${dis}>`):''}</div>`}
+ if(x.last){const L=x.last;
+  if(L.tex)h+=`<div class="intp">Your last answer was interpreted as follows:<div class="k" data-k="${esc(L.tex)}"></div></div>`;
+  const w=(1/b.qs[qi].subs.length).toFixed(2);
+  if(L.st==='ok')h+=`<div class="fbk okb"><span class="yes">✓ ${esc(L.praise||praise[0])}</span><span class="badge ${x.okAt===1?'b1':'bn'}">${x.okAt===1?'1. Versuch':'nach '+x.okAt+' Versuchen'}</span>${L.note?`<div class="h" style="color:#7a5200">💡 ${md(L.note)}</div>`:'<br>'}Marks for this submission: ${w}/${w}.</div>`;
+  else if(L.st==='inv')h+=`<div class="fbk"><span class="no">${esc(L.msg)}</span></div>`;
+  else h+=`<div class="fbk"><span class="no">Falsche Antwort.</span>${L.hint?`<div class="h">${md(L.hint)}</div>`:''}Marks for this submission: 0.00/${w}.</div>`}
+ el.innerHTML=h;el.querySelectorAll('[data-k]').forEach(k=>kt(k.dataset.k,k,k.classList.contains('k')));km(el.querySelector('.sl'));el.querySelectorAll('.mc span,.h,.tip>div').forEach(km);
+ el.querySelectorAll('input[data-v],input[data-u]').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doCheck(b,qi)}});
+ /* Entwurf lokal speichern (ohne Versuch zu zählen), damit nichts verloren geht */
+ el.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{if(x.ok)return;const p=P(b.id),k=sk(qi,si),y=p.subs[k]=p.subs[k]||{tries:0};
+  if(s.t==='mc'){const c=el.querySelector('input:checked');y.v=c?+c.value:null}else{y.v=el.querySelector('[data-v]').value;y.u=el.querySelector('[data-u]')?.value||''}lsSet()}))}  /* Entwurf nur lokal; in die DB beim nächsten Check/Verlassen/Abgeben */
+/* Diagnose: beobachtet 30 s nach einem Check Bildwiederholung, Rechenblöcke, Speichern und ankommende Eingaben.
+   Zwischenstand laufend lokal (lernapp-diag); bei Auffälligkeit oder Neuladen mitten drin → DB diag/<zeit>. */
+const DG={on:false,db:0,pend:0,inp:0,lastInp:0,pop:0,rsz:0,scr:0};
+addEventListener('scroll',()=>{DG.scr++},{capture:true,passive:true});
+/* Gegenmittel gegen eingefrorene Darstellung eingebetteter Seiten (Chrome/Android): 1 px hin und zurück scrollen erzwingt Neuzeichnen */
+function repaint(){try{requestAnimationFrame(()=>{const se=document.scrollingElement||document.documentElement;const y=se.scrollTop;window.scrollTo(0,y+1);requestAnimationFrame(()=>window.scrollTo(0,y))})}catch(e){}}
+let rpT=0;(window.visualViewport||window).addEventListener('resize',()=>{clearTimeout(rpT);rpT=setTimeout(repaint,250)});
+addEventListener('pointerdown',()=>{DG.inp++;DG.lastInp=Date.now()},{capture:true,passive:true});
+addEventListener('keydown',()=>{DG.inp++;DG.lastInp=Date.now()},{capture:true,passive:true});
+const DK='lernapp-diag';
+/* weitere Auslöser: Tastatur zu (Größenänderung), Feld verlassen, Zurück-Ereignis – nur auf Block-Seiten */
+const curB=()=>{const h=location.hash.slice(1);return h.startsWith('q-')?B(h.slice(2)):null};
+addEventListener('popstate',()=>{DG.pop++;diagStart(curB(),-1,'zurück')});
+const vv=window.visualViewport||window;vv.addEventListener('resize',()=>{DG.rsz++;diagStart(curB(),-1,'tastatur/größe')});
+addEventListener('focusout',e=>{if(e.target&&e.target.matches&&e.target.matches('input'))diagStart(curB(),-1,'feld verlassen')},true);
+function diagStart(b,qi,why){if(DG.on||!db||!b)return;DG.on=true;DG.db=0;DG.inp=0;DG.pop=0;DG.rsz=0;DG.scr=0;const lt=[],t0=performance.now(),w0=Date.now();let last=t0,maxGap=0,gaps=0,po=null,snap=0;
+ try{po=new PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(Math.round(e.duration))));po.observe({type:'longtask'})}catch(e){}
+ const rec=()=>({at:new Date(w0).toISOString(),why:why||'check',block:b.id,q:qi+1,popstate:DG.pop,resizes:DG.rsz,scrolls:DG.scr,scrollTop:Math.round((document.scrollingElement||document.documentElement).scrollTop),maxGap:Math.round(maxGap),gaps,longtasks:lt.length,longSum:lt.reduce((a,c)=>a+c,0),dbMs:Math.round(DG.db),dbPending:DG.pend,inputs:DG.inp,lastTick:Date.now(),lastInput:DG.lastInp||null,ua:navigator.userAgent.slice(0,140)});
+ const f=t=>{const g=t-last;last=t;if(g>maxGap)maxGap=g;if(g>300)gaps++;if(t-snap>500){snap=t;try{localStorage.setItem(DK,JSON.stringify(rec()))}catch(e){}}
+  if(t-t0<3e4&&document.visibilityState==='visible')requestAnimationFrame(f);else end()};requestAnimationFrame(f);
+ function end(){try{po&&po.disconnect()}catch(e){}DG.on=false;try{localStorage.removeItem(DK)}catch(e){}
+  if(maxGap>800||DG.db>3000||DG.inp>=10)try{db.doc('diag/'+Date.now()).set(Object.assign(rec(),{art:DG.inp>=10?'viele Eingaben':'nach Check'}))}catch(e){}}}
+function diagPending(){try{const r=JSON.parse(localStorage.getItem(DK)||'null');if(!r||!db)return;localStorage.removeItem(DK);
+ r.art='Neu geladen während Beobachtung';r.reloadAt=new Date().toISOString();r.sinceLastTickMs=Date.now()-r.lastTick;db.doc('diag/'+Date.now()).set(r)}catch(e){}}
+function doCheck(b,qi){
+ diagStart(b,qi);
+ /* Fokus lösen + Tastatur schließen, bevor die Felder neu gezeichnet werden (verhindert Hänger der Handy-Tastatur) */
+ try{const ae=document.activeElement;if(ae&&ae.blur&&ae!==document.body)ae.blur()}catch(e){}
+ const p=P(b.id),q=b.qs[qi];let any=false,newOk=0;
+ q.subs.forEach((s,si)=>{const k=sk(qi,si),el=$(`#s${qi}_${si}`),x=p.subs[k]=p.subs[k]||{tries:0};if(x.ok)return;
+  let raw;if(s.t==='mc'){const c=el.querySelector('input:checked');raw={v:c?+c.value:null}}else raw={v:el.querySelector('[data-v]').value,u:el.querySelector('[data-u]')?.value||''};
+  if(s.t!=='mc'&&!raw.v.trim())return;if(s.t==='mc'&&raw.v==null)return;
+  const same=x.lastRaw&&x.lastRaw.v===raw.v&&x.lastRaw.u===raw.u;
+  const res=check(s,raw);any=true;x.v=raw.v;x.u=raw.u;
+  if(res.st==='inv'){x.last={st:'inv',msg:res.msg,tex:res.tex};renderSub(b,qi,si);return}
+  if(!same)x.tries++;x.lastRaw=raw;
+  if(res.st==='ok'){x.ok=true;x.okAt=x.tries;newOk++;x.last={st:'ok',tex:res.tex,praise:praise[Math.floor(Math.random()*praise.length)]};
+   if(s.pref){const nu=(raw.u||'').trim().replace(/u/g,'µ').replace(/μ/g,'µ').replace(/ohm|Ohm/g,'Ω');if(nu!==s.unit||/[\/^*e]|10\^/.test(String(raw.v).replace(/,/g,'.').replace(/^[-+]?\d+\.?\d*$/,'')))x.last.note=`Rechnerisch richtig! Die Aufgabe verlangt aber einen sinnvollen Vorsatz – als Endergebnis also besser $${String(+s.ans.toPrecision(3)).replace('.','{,}')}\\,\\text{${s.unit}}$. Achte in der Klausur darauf.`}}
+  else{x.wrong=(x.wrong||0)+(same?0:1);const hs=s.hints||[];let hint=res.hint;if(!hint)hint=hs.length?hs[Math.min(x.wrong-1,hs.length-1)]:'Noch nicht richtig. Geh den Rechenweg Schritt für Schritt nochmal durch.';
+   if(res.hint&&hs.length&&x.wrong>2)hint=res.hint+'<br>'+hs[Math.min(x.wrong-3,hs.length-1)];x.last={st:'no',tex:res.tex,hint}}
+  renderSub(b,qi,si)});
+ if(!any){toast('Trag zuerst eine Antwort ein.');return}
+ p.started=p.started||now().toISOString();save(b.id);qHead(b,qi);
+ setTimeout(repaint,350);
+ if(newOk)burst(newOk>1||qStatus(b,qi).ok===qStatus(b,qi).n?40:16);
+ const st=stats(b);if(newOk&&st.ok===st.tot){setTimeout(()=>{burst(160);modal('Alles richtig! 🎉',`<p>Alle ${st.tot} Teilaufgaben gelöst – ${st.first} davon im ersten Versuch.</p><p>Jetzt abgeben?</p>`,'Submit',()=>doSubmit(b))},500)}}
+function submit(b){const st=stats(b);
+ modal('Abgeben?',st.ok<st.tot?`<p>Noch <b>${st.tot-st.ok} von ${st.tot}</b> Teilaufgaben offen. Nach dem Abgeben ist der Block geschlossen und wird mit <b>${st.pct} %</b> gewertet.</p>`:`<p>Alles richtig – ab in die Auswertung!</p>`,'Submit',()=>doSubmit(b))}
+function doSubmit(b){const p=P(b.id);p.status='submitted';p.submittedAt=now().toISOString();save(b.id);go('r-'+b.id)}
+function openNav(b){const n=$('#nav');$('#navp').innerHTML=`<h3>Quiz navigation</h3>`+b.qs.map((q,qi)=>{const s=qStatus(b,qi);return `<span class="qb ${s.ok===s.n?'d':s.ok?'p':''}" data-j="${qi}">${qi+1}</span>`}).join('')+`<p class="sub">Grün = fertig · Gelb = teilweise · Grau = offen</p>`;
+ n.classList.add('on');n.onclick=e=>{if(e.target===n)n.classList.remove('on')};n.querySelectorAll('[data-j]').forEach(e=>e.onclick=()=>{n.classList.remove('on');document.getElementById('Q'+e.dataset.j).scrollIntoView({behavior:'smooth'})})}
+function report(b,qi){modal('Problem melden',`<p class="sub">${esc(b.code)} · Question ${qi+1} (${esc(b.qs[qi].code)})</p><p>Was stimmt nicht? Z. B. „Ich habe 30,7 Ω eingegeben, wurde als falsch gewertet“.</p><textarea id="rpt"></textarea>`,'Senden',m=>{const t=m.querySelector('#rpt').value.trim();if(!t)return false;const id=Date.now()+'';const pr=prog[b.id]||{subs:{}};const ans={};b.qs[qi].subs.forEach((s,si)=>{const x=pr.subs[sk(qi,si)];if(x)ans[si]={v:x.v??'',u:x.u??''}});
+ const doc={block:b.id,q:qi,text:t,answers:ans,at:now().toISOString()};if(db)db.doc('reports/'+id).set(doc).then(()=>toast('Gemeldet – schreib Claude einfach „Hab was gemeldet“.',4200)).catch(()=>toast('Senden fehlgeschlagen – schick mir einen Screenshot.'));else toast('Offline – schick mir bitte einen Screenshot.')})}
+
+/* ---------- Auswertung ---------- */
+let onlyMulti=false;
+function viewReview(b){
+ if(!fin(b))return viewBlock(b);$('.foot')?.remove();$('#back').hidden=false;$('#menub').hidden=true;$('#navb').hidden=true;$('#ttl').textContent=b.code+' '+b.title;
+ const s=stats(b),p=prog[b.id]||{subs:{}},C=2*Math.PI*40;
+ let h=`<div class="card big" style="margin-top:18px"><svg class="ring" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="#eceff1" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="#2e7d32" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*s.pct/100} ${C}" transform="rotate(-90 48 48)"/><text x="48" y="55" text-anchor="middle" font-size="22" font-weight="700" fill="#2e7d32" font-family="Roboto,sans-serif">${s.pct}%</text></svg>
+ <div><div style="font-size:20px;font-weight:500">${stateOf(b)==='expired'?'Frist abgelaufen':'Abgegeben'} · ${fmt(finAt(b))}</div><div class="sub">${s.ok} von ${s.tot} Teilaufgaben richtig · <b>${s.first}</b> davon im 1. Versuch</div>${p.act?`<div class="sub">Aktive Bearbeitungszeit: <b>${fmtAct(p.act)}</b></div>`:''}</div></div>
+ <label class="sub" style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="om" ${onlyMulti?'checked':''} style="width:22px;height:22px;accent-color:var(--or)"> Nur Aufgaben zeigen, die mehrere Versuche gebraucht haben</label>`;
+ b.qs.forEach((q,qi)=>{const items=q.subs.map((sb,si)=>[sb,si,p.subs[sk(qi,si)]||{}]).filter(([sb,si,x])=>!onlyMulti||!x.ok||x.okAt>1);if(!items.length)return;
+  const qs=qStatus(b,qi);h+=`<section class="card q"><div class="qh"><div class="qn">Question ${qi+1}</div><div class="qs">${qs.ok===qs.n?'Correct':'Partially correct'}<br>Mark ${qs.mark.toFixed(2)} out of 1.00</div></div><div class="code">${esc(q.code)}</div><div class="tx">${md(q.text)}</div>${q.fig?`<div class="fig">${q.fig()}</div>`:''}`;
+  items.forEach(([sb,si,x])=>{const yours=sb.t==='mc'?(x.v!==undefined&&x.v!==null&&x.v!==''?sb.o[x.v]:'—'):(esc(x.v||'—')+' '+esc(sb.fix||sb.suf||x.u||''));
+   const bd=x.ok?`<span class="badge ${x.okAt===1?'b1':'bn'}">${x.okAt===1?'✓ 1. Versuch':'✓ nach '+x.okAt+' Versuchen'}</span>`:`<span class="badge b0">nicht gelöst</span>`;
+   h+=`<div class="sq"><div class="sl">${md(sb.l)} ${bd}</div><div class="yours">Deine Antwort: ${yours}</div><div class="sol"><b>Musterlösung:</b> ${md(sb.sol||'')}</div></div>`});
+  h+=`</section>`});
+ $('#app').innerHTML=h;km($('#app'));$('#om').onchange=e=>{onlyMulti=e.target.checked;viewReview(b)}}
+
+/* ---------- Aktive Bearbeitungszeit (nur sichtbare Block-Seite, Pause nach 10 Min ohne Eingabe) ---------- */
+let actLast=Date.now(),actDirty=null,lastQ=null;
+['pointerdown','keydown','input','scroll','touchstart'].forEach(e=>addEventListener(e,()=>{actLast=Date.now()},{passive:true,capture:true}));
+function actId(){const h=location.hash.slice(1);if(!h.startsWith('q-'))return null;const b=B(h.slice(2));return b&&b.qs&&!fin(b)?b.id:null}
+function actFlush(){if(!actDirty)return;const id=actDirty;actDirty=null;save(id)}
+setInterval(()=>{const id=actId();if(!id||document.visibilityState!=='visible'||Date.now()-actLast>6e5)return;
+ if(actDirty&&actDirty!==id)actFlush();const p=P(id);p.act=(p.act||0)+5;actDirty=id;if(p.act%60===0)lsSet()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){actFlush();if(lastQ&&prog[lastQ])save(lastQ)}else actLast=Date.now()});
+addEventListener('pagehide',actFlush);addEventListener('pagehide',()=>{if(db)GH.flushNow()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&db)setTimeout(()=>GH.flushNow(),50)});addEventListener('hashchange',actFlush);
+addEventListener('hashchange',()=>{if(lastQ&&prog[lastQ])save(lastQ);const h=location.hash.slice(1);lastQ=h.startsWith('q-')?h.slice(2):null});addEventListener('load',()=>{const h=location.hash.slice(1);lastQ=h.startsWith('q-')?h.slice(2):null});
+const fmtAct=t=>{const m=Math.round(t/60);return m<1?'unter 1 Min':m<60?m+' Min':Math.floor(m/60)+' Std '+(m%60)+' Min'};
+
+/* ---------- Konfetti ---------- */
+const cv=$('#cf'),cx=cv.getContext('2d');let parts=[],raf=0;
+function burst(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;cv.width=innerWidth;cv.height=innerHeight;const cols=['#E8862E','#2e7d32','#f6c343','#1f4e8c','#e74c3c'];
+ for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*innerWidth*.4,y:innerHeight*.55,vx:(Math.random()-.5)*12,vy:-Math.random()*15-6,r:Math.random()*6+4,c:cols[i%5],a:Math.random()*6,l:90});
+ if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);cx.restore()}
+ raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height)}
+
+window.__T={check,parseUnit,parseVal,BLOCKS};
+window.LOAD.then(boot);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

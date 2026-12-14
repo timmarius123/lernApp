@@ -1,0 +1,103 @@
+# LernApp (Moodle/STACK-Nachbau) – Projektdoku
+
+**Neuer Chat? Zuerst diese Datei lesen, dann nur die Teile von Code und Skript, die der Auftrag braucht.**
+Artifact: https://claude.ai/artifact/ELK1MTcNEzP6qx5hJDho5L · Titel „LernApp“ (bis 09.12.2026 „GET 1 Übungen“) · Besitzer: Marius (HTW Berlin, GEIT)
+
+---
+
+# Teil A – Allgemein (gilt für jeden Kurs)
+
+## A1. Rollen: Was darf ein Chat?
+
+Die Rolle ergibt sich aus Marius' Auftrag – **kein Codewort nötig**.
+
+| Rolle | Wann | Darf | Darf nicht |
+|---|---|---|---|
+| **Inhalt** (Normalfall) | Blöcke füllen/korrigieren, Meldungen (`reports/`) zu Aufgaben bearbeiten, Fristen verlängern | Blöcke in `courses/<kurs>/blocks.js` füllen/ändern, neue Zeichen-Helfer **hinten** an die Helferdatei anhängen, `overrides/` und `reports/` schreiben, Stand-Abschnitt dieser README aktualisieren | `index.html` ändern, Block-IDs umbenennen/löschen, `progress/` verändern, bestehende Helfer ändern |
+| **Architektur** | Marius bittet erkennbar um Fehlerbehebung an der App, neue Funktion, neuen Aufgabentyp, neues Aussehen oder Umbau (z. B. mehrere Kurse) | zusätzlich `index.html`, Struktur, neue Dateien | Fortschritt verlieren; IDs/DB-Pfade/Speicherschlüssel ändern, ohne Migration und ohne Marius' ausdrückliches OK |
+
+**Grenzfall:** Braucht ein Inhalts-Auftrag eine Engine-Änderung (z. B. neuer Aufgabentyp), erst kurz nachfragen, nicht einfach umbauen.
+**Architektur-Pflicht vor dem Veröffentlichen:** kompletter Test aller Kurse (`tests/check.py`) + Prüfung, dass alle `progress/`-Einträge weiter zu einem Block passen.
+
+## A2. Grundprinzipien der App (bleiben bei jedem Umbau)
+
+- Oberfläche wie die HTW-Moodle-App (mobil, oranger Check-Button), nutzbar vom Chrome-Startbildschirm.
+- **Einheitliches Aussehen und Verhalten – überall gleich:** Jeder Block, jeder Kurs und jeder neue Aufgabentyp nutzt die bestehenden Bausteine aus `index.html` (Karten, Eingabefelder, Check-Button, Hinweis-/Lob-Meldungen, Tipp-Box, Review, Archiv) mit denselben Farben, Schriften, Abständen und Abläufen. Keine eigenen Farben, Stile oder Sonderlösungen pro Block oder Kurs. Ein neuer Aufgabentyp sieht aus und funktioniert wie die vorhandenen (Feld → Check → Hinweis/Lob). Zeichnungen folgen dem bestehenden Stil (z. B. Ströme rot, Spannungen grün, Schaltzeichen schwarz). Änderungen am Aussehen nur als Architektur-Auftrag auf Marius' ausdrücklichen Wunsch – und dann für alle Kurse gleichzeitig.
+- STACK-artige Eingabe: Wert + Einheit, Zahl, Auswahl, Formel. **Gleichwertige Antworten immer akzeptieren** (Vorsätze, Brüche, umgestellte Formeln); wo die Aufgabe eine Form verlangt (z. B. sinnvoller Vorsatz): als richtig werten, mit Bemerkung.
+- Block-Seite: alle Aufgaben untereinander zum Scrollen (kein Moodle-„Previous/Next“). Fußleiste: links „↓ N offen“ (springt zur nächsten noch nicht komplett gelösten Aufgabe unterhalb, sonst zur ersten; verschwindet, wenn alles gelöst ist), rechts Submit.
+- Check pro Teilaufgabe: bei Fehler Hinweis, **nie die Lösung**; bei Richtig Lob. Bewertung endet immer bei 100 %, Review zeigt die Versuche.
+- Block = Warm-up (3–4 Kopf-/Konzeptfragen) + 4–5 Original-Aufgaben in a/b/c. Lange Ketten mit Zwischenergebnis, Wiederholungen kürzen, nicht prüfbare Teile (Zeichnen, Beweise) weglassen oder in prüfbare Form bringen.
+- **Nichts verraten, was nicht im Original steht.** Extra-Methodenhilfe nur als versteckter `tip`, sparsam. Ergänzte Zahlenwerte oder selbst erstellte Aufgaben (nur auf Wunsch) sichtbar als „von mir ergänzt“ markieren.
+- Ergebnisse eines Teils dürfen nicht sichtbar im Text eines späteren Teils stehen – höchstens als `tip`.
+- Aktive Bearbeitungszeit: zählt nur, solange die Seite eines offenen Blocks sichtbar ist; nach 10 Min ohne Eingabe Pause, Hintergrund/Sperrbildschirm zählt nicht. Gespeichert bei jedem Check, beim Verlassen des Blocks und beim Abgeben (kein Dauer-Speichern). Anzeige in der Auswertung.
+- Reguläre Blöcke mit Frist 23:59 (ganzer Tag zählt), Nachholblöcke ohne Frist (kann Marius für einen Tag „scharf schalten“). Verpasste Fristen nur über Claude (`overrides/`). Fertige Blöcke ins Archiv.
+- Alle Lösungen per Python nachrechnen; vor jedem Veröffentlichen `tests/check.py` bestanden; Zeichnungen per Screenshot prüfen.
+- Veröffentlichen mit `publish_files`, `mode:"patch"`, nur geänderte Dateien. Dateien vorher aus dem Artifact lesen, nicht neu schreiben.
+
+## A3. Dateien und Aufbau
+
+```
+index.html                ← App/Engine für alle Kurse (Prüf-Logik, UI, Speicherung, Routing)
+courses/index.js          ← Kursliste COURSES + globales BLOCKS + addCourse()
+courses/get1/figures.js   ← GET-1-Schaltbilder (SV.*)
+courses/get1/blocks.js    ← GET-1-Aufgaben: addCourse('get1',[…],{goal})
+docs/README.md            ← diese Doku (nicht geladen)
+tests/check.py            ← Test: python3 tests/check.py <App-Ordner> [BlockIDs] (nicht geladen)
+```
+
+- Die App lädt beim Start `courses/index.js` und danach je Kurs `figures.js` und `blocks.js` (alle Kurse – nötig für die Übersicht; erst bei vielen Kursen auf „nur aktive Kurse“ umstellen, z. B. Feld `active:false`).
+- `blocks.js` ist in `{ … }` gekapselt, damit Hilfsnamen (z. B. `r`) nicht mit anderen Kursen kollidieren. Neue Schaltbilder nur per `SV.xyz=…` am Ende von `courses/get1/figures.js`. Ein anderer Kurs nutzt für seine Grafiken ein eigenes Objekt (z. B. `FIG_C`) oder `SV.<kurs>_xyz`.
+- Seiten: `#home` Übersicht (alle Kurse: fällig in 7 Tagen, öffnet bald, Kurskarten) · `#k-<kurs>` Kursseite (Fällig, Nachholen mit „scharf stellen“, Demnächst, Auswertung 7 Tage, Archiv) · `#q-<ID>` Block · `#r-<ID>` Auswertung. Menü ☰ links: Übersicht + Kurse. Pfeil im Block → Kursseite.
+
+## A4. Datenbank (Artifact-DB) und Speicher
+
+| Pfad | Inhalt |
+|---|---|
+| `progress/<BlockID>` | Fortschritt eines Blocks – nie verändern oder löschen. Feld `act` = aktive Bearbeitungszeit in Sekunden |
+| `overrides/<BlockID>` | `{due}` – Fristverlängerung auf Marius' Wunsch |
+| `diag/<zeit>` | automatische Hänger-Diagnose: nur wenn nach einem Check die Seite > 0,8 s stand oder Speichern > 3 s dauerte (maxGap, longtasks, dbMs, Gerät). Zum Auswerten lesen, danach löschen nicht nötig |
+| `reports/<id>` | Meldungen aus der App; liest Claude bei „hab was gemeldet“; erledigt → `resolved:true` + `resolution` |
+
+localStorage-Schlüssel: `get1-progress-v1` (Spiegel von `progress`; bei einem Umbau weiter lesen).
+
+## A5. Block-IDs und Kurse
+
+- **Eine Block-ID wird nie umbenannt oder wiederverwendet** – der Fortschritt hängt an ihr.
+- Ein Kurs = ein Fach/Skript (z. B. GET 1), bestehend aus Blöcken. GET 1 nutzt IDs **ohne** Präfix (bleibt für immer so). **Jeder weitere Kurs** (nächste Semester, z. B. Programmierung) bekommt ein eigenes Präfix: `C-R01`, `GET2-N01` …
+
+| Präfix | Kurs | Datei | Status |
+|---|---|---|---|
+| *(keins)* | GET 1 – Grundlagen der Elektrotechnik I, Prof. Riedle, WS 2026/27 | `courses/get1/` | aktiv |
+| `C-` | C-Programmierung (Beispiel) | `courses/c/` | geplant |
+
+## A6. Aufgabenformat (Felder je Teilaufgabe)
+
+- `t`: `num` (Wert + Einheit; `unit`, oder `fix` = feste Einheit; `pref:1` = Vorsatz-Hinweis), `cnt` (Zahl ohne Einheit, `suf` für °C/%), `mc` (`o[]` + `ans`-Index), `expr` (Formel, `vars`, `ex` = Formatbeispiel – **nie die Lösung**)
+- `traps[]` typische Fehlwerte mit Hinweis – mehr als 1 % (Toleranz) vom richtigen Wert und voneinander entfernt
+- `hints[]` gestuft · `sol` Musterlösung · `tol` optional · pro Aufgabe: `code` (mit Folien-/Seitennummer), `text`, `tip`, `fig:()=>SV.xyz()`
+- Neue Aufgabentypen (z. B. „Was gibt dieser Code aus?“) = Architektur-Arbeit.
+
+## A7. Mehrere Kurse – Stand
+
+Umbau erledigt am 09.12.2026: Übersicht, Kursmenü, Kursseite, Ordner pro Kurs, Kursliste. **Neuer Kurs** (Architektur nur, falls neue Aufgabentypen nötig):
+1. Ordner `courses/<id>/` mit `figures.js` und `blocks.js` (`addCourse('<id>',[…])`, Block-IDs mit Präfix, Datei in `{ … }` kapseln).
+2. Eintrag in `courses/index.js` (`id, prefix, short, title, prof, term, folder`).
+3. Teil C dieser README für den Kurs anlegen (Skript, Prof, Konventionen, Stand).
+4. `tests/check.py` muss bestehen; Navigation (Übersicht, Menü, Kurs, Block, Zurück) kurz prüfen.
+
+Später optional: gemeinsame Zeichen-Grundbausteine nach `lib/basis.js` auslagern, wenn ein zweiter Kurs Grafiken braucht.
+
+---
+
+# Teil B – Kurs GET 1 (Prof. Riedle, HTW Berlin, WS 2026/27)
+
+- Skript: „Grundlagen der Elektrotechnik I“ (PDF, ~420 Folien; Marius hängt es bei Bedarf an). PDF-Seite = Foliennummer.
+- Konventionen des Profs: bei Leitungen **immer Hin- und Rückleiter** mitzählen (doppelte Länge). Mathe-Grundlagen und GP10–14 überspringen.
+- Schaltbilder im Stil der Folien über `SV.*` in `courses/get1/figures.js`; Kreuzungen ohne Punkt sind keine Knoten (wie im Original).
+
+## B1. Stand (aktualisieren nach jedem Paket)
+
+- Fertig: R01–R04 (Fristen 13.–20.12.2026), N01–N10 (Nachholen bis Folie 157, Ziel 30.12.).
+- Ab Do 7.1.2027: 2 reguläre Blöcke/Woche, Fristen Do und So 23:59:
+  R05 Verschaltung/Leistungsanpassung (213–224), R06 Überlagerung (225–231), R07 LGS/Gauß (232–243), R08 Zweigstrom (244–254), R09 Maschenstrom (255–264), R10 Knotenpotenzial (265–276), danach Felder (277 ff.), Elektrisches Feld (309), Magnetismus (353), Induktion (384).
+- Letzte Änderung: 09.12.2026 – Paket 2b (N07–N10), Doku, Testskript, aktive Bearbeitungszeit, „↓ N offen“ statt Previous, Zurück-Taste nach Neuladen, Umbau zur LernApp (Übersicht, Menü, Kursseite, Ordner pro Kurs).
