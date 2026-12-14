@@ -378,12 +378,9 @@ function renderSub(b,qi,si){
  el.querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{if(x.ok)return;const p=P(b.id),k=sk(qi,si),y=p.subs[k]=p.subs[k]||{tries:0};
   if(s.t==='mc'){const c=el.querySelector('input:checked');y.v=c?+c.value:null}else{y.v=el.querySelector('[data-v]').value;y.u=el.querySelector('[data-u]')?.value||''}lsSet()}))}  /* Entwurf nur lokal; in die DB beim nächsten Check/Verlassen/Abgeben */
 /* Diagnose: beobachtet 30 s nach einem Check Bildwiederholung, Rechenblöcke, Speichern und ankommende Eingaben.
-   Zwischenstand laufend lokal (lernapp-diag); bei Auffälligkeit oder Neuladen mitten drin → DB diag/<zeit>. */
+   Zwischenstand laufend lokal (lernapp-diag); nur bei echter Auffälligkeit (Stillstand > 0,8 s, Speichern > 3 s, Neuladen während Stillstand) → lernApp-daten/diag/<zeit>.json */
 const DG={on:false,db:0,pend:0,inp:0,lastInp:0,pop:0,rsz:0,scr:0};
 addEventListener('scroll',()=>{DG.scr++},{capture:true,passive:true});
-/* Gegenmittel gegen eingefrorene Darstellung eingebetteter Seiten (Chrome/Android): 1 px hin und zurück scrollen erzwingt Neuzeichnen */
-function repaint(){try{requestAnimationFrame(()=>{const se=document.scrollingElement||document.documentElement;const y=se.scrollTop;window.scrollTo(0,y+1);requestAnimationFrame(()=>window.scrollTo(0,y))})}catch(e){}}
-let rpT=0;(window.visualViewport||window).addEventListener('resize',()=>{clearTimeout(rpT);rpT=setTimeout(repaint,250)});
 addEventListener('pointerdown',()=>{DG.inp++;DG.lastInp=Date.now()},{capture:true,passive:true});
 addEventListener('keydown',()=>{DG.inp++;DG.lastInp=Date.now()},{capture:true,passive:true});
 const DK='lernapp-diag';
@@ -398,9 +395,9 @@ function diagStart(b,qi,why){if(DG.on||!db||!b)return;DG.on=true;DG.db=0;DG.inp=
  const f=t=>{const g=t-last;last=t;if(g>maxGap)maxGap=g;if(g>300)gaps++;if(t-snap>500){snap=t;try{localStorage.setItem(DK,JSON.stringify(rec()))}catch(e){}}
   if(t-t0<3e4&&document.visibilityState==='visible')requestAnimationFrame(f);else end()};requestAnimationFrame(f);
  function end(){try{po&&po.disconnect()}catch(e){}DG.on=false;try{localStorage.removeItem(DK)}catch(e){}
-  if(maxGap>800||DG.db>3000||DG.inp>=10)try{db.doc('diag/'+Date.now()).set(Object.assign(rec(),{art:DG.inp>=10?'viele Eingaben':'nach Check'}))}catch(e){}}}
+  if(maxGap>800||DG.db>3000)try{db.doc('diag/'+Date.now()).set(Object.assign(rec(),{art:'nach Check'}))}catch(e){}}}
 function diagPending(){try{const r=JSON.parse(localStorage.getItem(DK)||'null');if(!r||!db)return;localStorage.removeItem(DK);
- r.art='Neu geladen während Beobachtung';r.reloadAt=new Date().toISOString();r.sinceLastTickMs=Date.now()-r.lastTick;db.doc('diag/'+Date.now()).set(r)}catch(e){}}
+ r.art='Neu geladen während Beobachtung';r.reloadAt=new Date().toISOString();r.sinceLastTickMs=Date.now()-r.lastTick;if(r.maxGap>800||r.dbMs>3000||(r.sinceLastTickMs>3000&&r.inputs>=3))db.doc('diag/'+Date.now()).set(r)}catch(e){}}
 function doCheck(b,qi){
  diagStart(b,qi);
  /* Fokus lösen + Tastatur schließen, bevor die Felder neu gezeichnet werden (verhindert Hänger der Handy-Tastatur) */
@@ -420,7 +417,6 @@ function doCheck(b,qi){
   renderSub(b,qi,si)});
  if(!any){toast('Trag zuerst eine Antwort ein.');return}
  p.started=p.started||now().toISOString();save(b.id);qHead(b,qi);
- setTimeout(repaint,350);
  if(newOk)burst(newOk>1||qStatus(b,qi).ok===qStatus(b,qi).n?40:16);
  const st=stats(b);if(newOk&&st.ok===st.tot){setTimeout(()=>{burst(160);modal('Alles richtig! 🎉',`<p>Alle ${st.tot} Teilaufgaben gelöst – ${st.first} davon im ersten Versuch.</p><p>Jetzt abgeben?</p>`,'Submit',()=>doSubmit(b))},500)}}
 function submit(b){const st=stats(b);

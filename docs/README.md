@@ -64,7 +64,7 @@ docs/README.md            ← diese Doku · tests/check.py ← Test: python3 tes
 
 - Lokal zusätzlich `localStorage` `get1-progress-v1` (Spiegel, offline). Token: `lernapp-gh-token` (fine-grained, nur Contents R/W auf lernApp-daten).
 - Ohne Token/Netz: „Nur lokal ⚙“ bzw. „Offline – nur lokal“; beim nächsten Start mit Verbindung wird zusammengeführt.
-- Die Hänger-Diagnose (`diag`) schreibt in der GitHub-Version nichts mehr.
+- Hänger-Diagnose: schreibt `diag/<zeit>.json` nur bei echtem Stillstand (> 0,8 s), langsamem Speichern (> 3 s) oder Neuladen während eines Stillstands.
 
 ## A5. Block-IDs und Kurse
 
