@@ -181,3 +181,23 @@ SV.nb70=()=>{let s=`<svg viewBox="0 0 400 290" width="400">`+SV.w('M60 40H340M60
  s+=SV.q(340,205,'I','v')+SV.ar(262,260,288,260)+SV.tx(275,282,'I','','#e0261b');
  [[200,40],[200,150],[340,150],[200,260]].forEach(([x,y])=>s+=SV.dot(x,y));
  return s+'</svg>'};
+/* ---- Paket R07/R08: Zweigstromverfahren ---- */
+/* Umlaufpfeil gegen den Uhrzeigersinn (oben offen, Spitze oben rechts), t = Beschriftung in der Mitte */
+SV.ul=(x,y,t)=>`<path d="M${x-13} ${y-13}A18 18 0 1 0 ${x+14} ${y-12}" fill="none" stroke="#c96d18" stroke-width="2"/><path d="M${x+7} ${y-18}L${x+18} ${y-14}L${x+11} ${y-7}Z" fill="#c96d18"/>`+(t?`<text x="${x}" y="${y+6}" font-family="Georgia,serif" font-size="16" fill="#c96d18" text-anchor="middle">${t}</text>`:'');
+SV.zs10=()=>{const T=30,Bo=225;let s=`<svg viewBox="0 0 430 245" width="430">`+SV.w(`M90 ${T}H370M90 ${Bo}H370M90 ${T}V57M90 93V144M90 196V${Bo}M230 ${T}V57M230 93V144M230 196V${Bo}M370 ${T}V104M370 156V${Bo}`);
+ [[90,'1'],[230,'2']].forEach(([x,k])=>{s+=SV.q(x,75,'U','v')+SV.ar(x-28,54,x-28,96,SV.G)+SV.tx(x-34,80,'U',k,SV.G,'end')+SV.ar(x,136,x,112)+SV.tx(x+9,128,'I',k,'#e0261b','start')+SV.rv(x,170,k)+SV.ar(x-20,192,x-20,148,SV.G)+SV.tx(x-41,175,'I',k,SV.G,'end')+SV.tx(x-25,175,'R',k,SV.G,'end')});
+ s+=SV.ar(370,56,370,82)+SV.tx(379,75,'I','3','#e0261b','start')+SV.rv(370,130,'3')+SV.ar(390,108,390,152,SV.G)+SV.tx(396,135,'I','3',SV.G,'start')+SV.tx(411,135,'R','3',SV.G,'start');
+ s+=SV.ul(150,122,'I')+SV.ul(300,122,'II')+SV.dot(230,T)+SV.dot(230,Bo);
+ return s+'</svg>'};
+SV.zs20=()=>{const T=50,Bo=235;let s=`<svg viewBox="0 0 420 270" width="420"><rect x="22" y="26" width="376" height="232" rx="30" fill="none" stroke="#c96d18" stroke-width="2" stroke-dasharray="8 6"/>`;
+ s+=SV.ar(92,26,106,26,'#c96d18')+SV.tx(98,16,'M','1','#c96d18');
+ s+=SV.w(`M100 ${T}H134M186 ${T}H350M100 ${Bo}H350M100 ${T}V${Bo}M230 ${T}V102M230 138V164M230 216V${Bo}M350 ${T}V124M350 176V${Bo}`)+SV.rh(160,T,'1');
+ s+=SV.q(100,145,'U','v')+SV.pm(80,126,'+')+SV.pm(80,176,'−')+SV.ar(70,125,70,167,SV.G)+SV.tx(64,151,'U','q1',SV.G,'end')+SV.ar(100,98,100,72)+SV.tx(91,92,'I','1','#e0261b','end');
+ s+=SV.ar(230,64,230,90)+SV.tx(218,83,'I','q','#e0261b','end')+SV.q(230,120,'I','v')+SV.pm(205,108,'−')+SV.pm(205,143,'+')+SV.rv(230,190,'2')+SV.tx(172,196,'I','q','#e0261b')+SV.tx(186,196,'=','')+SV.tx(202,196,'I','2','#e0261b');
+ s+=SV.rv(350,150,'3')+SV.ar(350,100,350,74)+SV.tx(341,94,'I','3','#e0261b','end')+SV.tx(250,70,'K','1');
+ return s+SV.dot(230,T)+SV.dot(230,Bo)+'</svg>'};
+SV.nb10=()=>{const T=40,Bo=240;let s=`<svg viewBox="0 0 440 260" width="440">`+SV.w(`M80 ${T}H134M186 ${T}H254M306 ${T}H360M80 ${Bo}H360M80 ${T}V122M80 158V${Bo}M220 ${T}V77M220 113V154M220 206V${Bo}M360 ${T}V122M360 158V${Bo}`);
+ s+=SV.q(80,140,'U','v')+SV.ar(52,119,52,161,SV.G)+SV.tx(46,146,'U','1',SV.G,'end')+SV.q(360,140,'U','v')+SV.ar(388,119,388,161,SV.G)+SV.tx(394,146,'U','3',SV.G,'start');
+ s+=SV.q(220,95,'U','v')+SV.ar(192,74,192,116,SV.G)+SV.tx(186,90,'U','2',SV.G,'end')+SV.rv(220,180,'2')+SV.rh(160,T,'1')+SV.rh(280,T,'3');
+ s+=SV.ar(94,T,120,T)+SV.tx(107,62,'I','1','#e0261b')+SV.ar(318,T,344,T)+SV.tx(331,62,'I','3','#e0261b')+SV.ar(220,120,220,146)+SV.tx(229,138,'I','2','#e0261b','start');
+ return s+SV.ul(145,150)+SV.ul(295,150)+SV.dot(220,T)+SV.dot(220,Bo)+'</svg>'};
