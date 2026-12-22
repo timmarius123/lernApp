@@ -6,6 +6,7 @@
 - **Daten (privat):** Repository `timmarius123/lernApp-daten` – `progress.json`, `overrides.json`, `reports/`
 - Seit 14.12.2026 hier. Vorher claude.ai-Artifact „LernApp“ (https://claude.ai/artifact/ELK1MTcNEzP6qx5hJDho5L) – **eingefroren, nicht mehr ändern**; Umzug wegen Chrome-Darstellungsfehler der eingebetteten Seite (Anzeige fror nach Check/Tastatur ein, App lief weiter – per Diagnose belegt).
 - Zugriff für Claude: GitHub-Verbindung in claude.ai + Claude-GitHub-App auf beiden Repositories. Ablauf: beide Repos mit `add_repo` (push) anhängen, klonen, ändern, `tests/check.py`, committen, pushen → Pages ist nach ~1 Min live.
+- Zugriff für Muse: Muse (Meta) darf ebenfalls an beiden Repositories arbeiten – unter denselben Regeln dieser Doku und in derselben Struktur, ohne paralleles System. Commits von Muse sind also erwartet und kein Fremdeingriff. Ablauf wie bei Claude: aktuellen Stand holen, nur nötige Dateien ändern, `tests/check.py`, klar committen, pushen; bei größeren Architekturänderungen erst Branch/Pull Request bzw. Marius' OK. Stand-Abschnitt bei relevanten Änderungen aktualisieren, damit Claude und Muse denselben Stand sehen.
 
 ---
 
