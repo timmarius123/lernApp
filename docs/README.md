@@ -108,7 +108,9 @@ Später optional: gemeinsame Zeichen-Grundbausteine nach `lib/basis.js` auslager
 
 ## B1. Stand (aktualisieren nach jedem Paket)
 
-- Fertig: R01–R04 (Fristen 13.–20.12.2026; R01 verlängert bis 16.12.), N01–N10 (Nachholen bis Folie 157, Ziel 30.12.).
+- Fertig: R01–R04 (Fristen 13.–20.12.2026), N01–N10 (Nachholen bis Folie 157, Ziel 30.12.), **R05 Verschaltung/Leistungsanpassung (213–224, frei 4.1., Frist Do 7.1.2027) und R06 Überlagerung (225–231, frei 7.1., Frist So 10.1.2027)** – gebaut 22.12.2026. Verlängerungen stehen in `overrides.json`.
 - Ab Do 7.1.2027: 2 reguläre Blöcke/Woche, Fristen Do und So 23:59:
-  R05 Verschaltung/Leistungsanpassung (213–224), R06 Überlagerung (225–231), R07 LGS/Gauß (232–243), R08 Zweigstrom (244–254), R09 Maschenstrom (255–264), R10 Knotenpotenzial (265–276), danach Felder (277 ff.), Elektrisches Feld (309), Magnetismus (353), Induktion (384).
-- Letzte Änderung: 09.12.2026 – Paket 2b (N07–N10), Doku, Umbau zur LernApp (Übersicht, Menü, Kursseite, Ordner pro Kurs). 14.12.2026: Umzug zu GitHub Pages + privatem Daten-Repo, installierbar/offline, Sync & Sicherung.
+  R07 LGS/Gauß (232–243), R08 Zweigstrom (244–254), R09 Maschenstrom (255–264), R10 Knotenpotenzial (265–276), danach Felder (277 ff.), Elektrisches Feld (309), Magnetismus (353), Induktion (384).
+- Nächstes Paket: R07 LGS/Gauß (232–243, Frist Do 14.1.) + R08 Zweigstrom (244–254, Frist So 17.1.), dann R09/R10 (Do 21.1./So 24.1.). Freischaltung jeweils 3 Tage vor der Frist (wie R05/R06).
+- Neue Zeichen-Helfer (R05/R06): `SV.q(x,y,'U'|'I','v'|'h')` Quelle nach DIN (Strich längs = Spannungs-, quer = Stromquelle), `SV.pm` (+/−), `SV.kl` (Klemme mit Name).
+- Letzte Änderung: 22.12.2026 – R05/R06. Davor 09.12.2026 – Paket 2b (N07–N10), Doku, Umbau zur LernApp (Übersicht, Menü, Kursseite, Ordner pro Kurs). 14.12.2026: Umzug zu GitHub Pages + privatem Daten-Repo, installierbar/offline, Sync & Sicherung.
